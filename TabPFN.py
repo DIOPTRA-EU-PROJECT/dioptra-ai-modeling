@@ -316,7 +316,7 @@ if __name__ == "__main__":
 
     models = [
         ('TabPFN', TabPFNClassifier(random_state=42)),
-        #('AutoTabPFN', AutoTabPFNClassifier(max_time=3000, device="cpu")), # takes 30 seconds to run so excluded previously
+        #('AutoTabPFN', AutoTabPFNClassifier(max_time=30, device="cpu")), # takes 30 seconds to run so excluded previously
         ('RandomForest', RandomForestClassifier(random_state=42)),
         ('XGBoost', XGBClassifier(random_state=42)),
     ]

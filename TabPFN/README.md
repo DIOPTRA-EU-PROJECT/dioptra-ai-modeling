@@ -67,8 +67,10 @@ Each folder contains (when `--save_fig` is used):
 ## Usage
 
 ```bash
-python 3.2TabPFN.py [OPTIONS]
+python TabPFN.py [OPTIONS]
 ```
+
+Note: The first time you run the code you will be prompted to enter a token. There will be instructions on how to obtain it according to the policy of TabFPN developers. The token will not have an expiration date and can be reused. 
 
 ### Arguments
 
@@ -87,16 +89,16 @@ python 3.2TabPFN.py [OPTIONS]
 
 ```bash
 # Multiclass, all features, save figures
-python 3.2TabPFN.py --classes 4 --variables all --save_fig
+python TabPFN.py --classes 4 --variables all --save_fig
 
 # Binary, protein only, highlight a specific biomarker
-python 3.2TabPFN.py --classes 2 --variables protein --highlight_feature AB73 --save_fig
+python TabPFN.py --classes 2 --variables protein --highlight_feature AB73 --save_fig
 
 # Risk factors only, 10-fold CV, include data-use curves
-python 3.2TabPFN.py --variables risk --cv 10 --save_fig --compare_data_use
+python TabPFN.py --variables risk --cv 10 --save_fig --compare_data_use
 
 # All combinations, custom data path
-python 3.2TabPFN.py --data_path Data/processed/data.csv --classes 2 --variables all --save_fig
+python TabPFN.py --data_path Data/processed/data.csv --classes 2 --variables all --save_fig
 ```
 
 ---
@@ -205,6 +207,11 @@ In addition to the project base dependencies (`pyproject.toml`):
 
 ## Notes
 
-- AutoTabPFN is configured with `max_time=3000` seconds; reduce this for faster runs.
+- AutoTabPFN is commented out, it will not be needed unless we want to benchmark many estimators. It can be removed in the future since it is also a deprecated function.
+- AutoTabPFN is configured with `max_time=30` seconds; reduce this for faster runs.
 - For the `protein` variable mode the feature importance plot will not highlight risk features (e.g. `enrollment_age`); set `--highlight_feature` to a protein column name (e.g. `AB73`).
 - All figures are saved at 300 DPI.
+
+## References
+
+1. [TabPFN: A Transformer That Solves Small Tabular Classification Problems in a Second](https://arxiv.org/abs/2207.01848)
