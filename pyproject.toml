@@ -17,6 +17,9 @@ dependencies = [
     "ennemi>=1.5.0,<2.0.0",
     "imblearn (>=0.0,<0.1)",
     "lime (>=0.2.0.1,<0.3.0.0)",
+    "argparse (>=1.4.0,<2.0.0)",
+    "xgboost (>=3.2.0,<4.0.0)",
+    "tabpfn (>=8.0.8,<9.0.0)",
 ]
 
 [tool.poetry]
