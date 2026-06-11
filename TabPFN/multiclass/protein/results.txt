@@ -1,0 +1,6 @@
+Classes: multiclass  |  Variables: protein  |  CV: 5-fold
+================================================================================
+       Model  roc_auc_ovr  roc_auc_ovr_std  balanced_accuracy  balanced_accuracy_std  accuracy  accuracy_std  recall_macro  recall_macro_std  precision_macro  precision_macro_std  f1_macro  f1_macro_std
+      TabPFN     0.624296         0.061499           0.282692               0.076827  0.404187      0.061529      0.282692          0.076827         0.224845             0.148931  0.223435      0.101014
+RandomForest     0.622613         0.074717           0.292628               0.089317  0.389655      0.098933      0.292628          0.089317         0.290420             0.096393  0.243932      0.076496
+     XGBoost     0.571565         0.063246           0.335440               0.090363  0.389409      0.062454      0.335440          0.090363         0.386827             0.156796  0.316414      0.104490

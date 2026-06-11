@@ -1,0 +1,6 @@
+Classes: binary  |  Variables: protein  |  CV: 5-fold
+================================================================================
+       Model  roc_auc  roc_auc_std  balanced_accuracy  balanced_accuracy_std  accuracy  accuracy_std   recall  recall_std  precision  precision_std       f1   f1_std
+      TabPFN 0.539535     0.135094           0.549359               0.045493  0.560099      0.049662 0.650000    0.332133   0.664591       0.169013 0.575820 0.165734
+RandomForest 0.484175     0.161398           0.537019               0.087150  0.545813      0.080811 0.612500    0.288856   0.653916       0.176114 0.566098 0.146537
+     XGBoost 0.529119     0.132490           0.557276               0.123784  0.559852      0.141401 0.599167    0.328923   0.583604       0.229673 0.555546 0.245261

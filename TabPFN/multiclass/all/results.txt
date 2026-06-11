@@ -1,0 +1,6 @@
+Classes: multiclass  |  Variables: all  |  CV: 5-fold
+================================================================================
+       Model  roc_auc_ovr  roc_auc_ovr_std  balanced_accuracy  balanced_accuracy_std  accuracy  accuracy_std  recall_macro  recall_macro_std  precision_macro  precision_macro_std  f1_macro  f1_macro_std
+      TabPFN     0.614877         0.052997           0.269872               0.057278  0.404187      0.041773      0.269872          0.057278         0.197676             0.128944  0.202344      0.084293
+RandomForest     0.586375         0.091112           0.270604               0.060178  0.375369      0.089227      0.270604          0.060178         0.305758             0.114008  0.236971      0.064149
+     XGBoost     0.569324         0.071331           0.307555               0.088558  0.346552      0.076484      0.307555          0.088558         0.360278             0.182793  0.283075      0.091668
