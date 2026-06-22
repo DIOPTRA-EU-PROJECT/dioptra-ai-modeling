@@ -25,12 +25,13 @@ from IPython.display import display, Markdown, Latex
 # Baseline Imports
 from xgboost import XGBClassifier
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.svm import SVC
 
 from tabpfn import TabPFNClassifier
-try:
-    from tabpfn_extensions.post_hoc_ensembles.sklearn_interface import AutoTabPFNClassifier, AutoTabPFNRegressor
-except:
-    raise SystemError('Please restart the session to fix this import.')
+#try:
+#    from tabpfn_extensions.post_hoc_ensembles.sklearn_interface import AutoTabPFNClassifier, AutoTabPFNRegressor
+#except:
+#    raise SystemError('Please restart the session to fix this import.')
 
 #if not torch.cuda.is_available():
 #    raise SystemError('GPU device not found. For fast training, please enable GPU. See section above for instructions.')
@@ -279,38 +280,62 @@ if __name__ == "__main__":
     os.makedirs(output_path, exist_ok=True)
 
     # Load full dataset first so we can report the original size
-    df = pd.read_csv(DATA_PATH)
-    print(f"Full dataset loaded: {df.shape[0]} rows, {df.shape[1]} columns")
 
-    risk_cols = ['enrollment_age', 'smoking_years', 'sex']
-    protein_cols = [c for c in df.columns if c not in ['DIOPTRAID'] + risk_cols + ['class']]
+    if args.variables != "protein":
 
-    # Convert numeric columns before any dropna so non-numeric values become NaN and are caught
-    df['enrollment_age'] = pd.to_numeric(df['enrollment_age'], errors='coerce')
-    df['smoking_years'] = pd.to_numeric(df['smoking_years'], errors='coerce')
+        df = pd.read_csv(DATA_PATH)
+        print(f"Full dataset loaded: {df.shape[0]} rows, {df.shape[1]} columns")
 
-    if args.variables == "risk":
-        print("Using only risk factor variables...")
-        df = df.dropna(subset=risk_cols + ['class'])
-        X = df[risk_cols].copy()
+        risk_cols = ['enrollment_age', 'smoking_years', 'sex']
+        protein_cols = [c for c in df.columns if c not in ['DIOPTRAID'] + risk_cols + ['class']]
 
-    elif args.variables == "protein":
-        print("Using only protein variables...")
-        df = df.dropna(subset=['class'])
-        X = df[protein_cols].copy()
+        # Convert numeric columns before any dropna so non-numeric values become NaN and are caught
+        df['enrollment_age'] = pd.to_numeric(df['enrollment_age'], errors='coerce')
+        df['smoking_years'] = pd.to_numeric(df['smoking_years'], errors='coerce')
+
+        if args.variables == "risk":
+            print("Using only risk factor variables...")
+            df = df.dropna(subset=risk_cols + ['class'])
+            X = df[risk_cols].copy()
+
+        else:
+            print("Using all variables (risk + protein)...")
+            df = df.dropna(subset=risk_cols + protein_cols + ['class'])
+            X = df[risk_cols + protein_cols].copy()
+
+        if args.classes == 2:
+            print("Using binary classes (Healthy vs Not Healthy)...")
+            df['class'] = df['class'].apply(lambda x: 'Healthy' if x == 'Healthy' else 'Not Healthy')
+
+        targets = df['class']
+        le = LabelEncoder()
+        y = le.fit_transform(targets)
 
     else:
-        print("Using all variables (risk + protein)...")
-        df = df.dropna(subset=risk_cols + protein_cols + ['class'])
-        X = df[risk_cols + protein_cols].copy()
+        print("Using only protein variables...")  
+        df = pd.read_csv("Data/processed/data_protein.csv", index_col=0)
+        df = df.reset_index(drop=True)  
 
-    if args.classes == 2:
-        print("Using binary classes (Healthy vs Not Healthy)...")
-        df['class'] = df['class'].apply(lambda x: 'Healthy' if x == 'Healthy' else 'Not Healthy')
+        print(f"Full dataset loaded: {df.shape[0]} rows, {df.shape[1]} columns")
 
-    targets = df['class']
-    le = LabelEncoder()
-    y = le.fit_transform(targets)
+        protein_cols = [c for c in df.columns if c not in ['DIOPTRAID'] + ['Group']]
+        class_mapping = {
+            'Healthy': 'Healthy',
+            'NAA': 'Adenoma',
+            'AA': 'Advanced Adenoma',
+            'CRC': 'CRC'
+        }
+
+        df = df.dropna()
+
+        if args.classes == 2:
+            print("Using binary classes (Healthy vs Not Healthy)...")
+            df['Group'] = df['Group'].apply(lambda x: 'Healthy' if x == 'Healthy' else 'Not Healthy')
+
+        X = df[protein_cols].copy()
+        targets = df['Group'].copy()
+        le = LabelEncoder()
+        y = le.fit_transform(targets)
 
     print("Loading finished with data shape:", X.shape)
 
@@ -319,6 +344,7 @@ if __name__ == "__main__":
         #('AutoTabPFN', AutoTabPFNClassifier(max_time=30, device="cpu")), # takes 30 seconds to run so excluded previously
         ('RandomForest', RandomForestClassifier(random_state=42)),
         ('XGBoost', XGBClassifier(random_state=42)),
+        ('SVM', SVC(probability=True, random_state=42)),
     ]
 
     if args.classes == 2:
