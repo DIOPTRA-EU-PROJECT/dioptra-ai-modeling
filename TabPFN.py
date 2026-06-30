@@ -287,7 +287,7 @@ if __name__ == "__main__":
         print(f"Full dataset loaded: {df.shape[0]} rows, {df.shape[1]} columns")
 
         risk_cols = ['enrollment_age', 'smoking_years', 'sex']
-        protein_cols = [c for c in df.columns if c not in ['DIOPTRAID'] + risk_cols + ['class']]
+        protein_cols = [c for c in df.columns if c not in ['DIOPTRAID'] + risk_cols + ['class'] + ['Group']]
 
         # Convert numeric columns before any dropna so non-numeric values become NaN and are caught
         df['enrollment_age'] = pd.to_numeric(df['enrollment_age'], errors='coerce')
@@ -300,14 +300,23 @@ if __name__ == "__main__":
 
         else:
             print("Using all variables (risk + protein)...")
-            df = df.dropna(subset=risk_cols + protein_cols + ['class'])
+            df = df.dropna(subset=risk_cols + protein_cols + ['Group'])
             X = df[risk_cols + protein_cols].copy()
+
+        class_mapping = {
+            'Healthy': 'Healthy',
+            'NAA': 'Adenoma',
+            'AA': 'Advanced Adenoma',
+            'CRC': 'CRC'
+        }
+        df['Group'] = df['Group'].map(class_mapping)
 
         if args.classes == 2:
             print("Using binary classes (Healthy vs Not Healthy)...")
-            df['class'] = df['class'].apply(lambda x: 'Healthy' if x == 'Healthy' else 'Not Healthy')
+            df['Group'] = df['Group'].apply(lambda x: 'Healthy' if x == 'Healthy' else 'Not Healthy')
 
-        targets = df['class']
+        targets = df['Group']
+        
         le = LabelEncoder()
         y = le.fit_transform(targets)
 
