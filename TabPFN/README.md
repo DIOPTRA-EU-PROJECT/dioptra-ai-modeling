@@ -201,6 +201,145 @@ All values are **mean ± std** across 5-fold stratified cross-validation.
 
 ---
 
+## Prospective Cohort Experiments
+
+Two additional prospective cohorts were benchmarked on their **risk factors only** and on those
+risk factors **matched by `dioptra_id`** with the 39 protein biomarkers from
+`Data/processed/data.csv`. Source files live in `Data/raw/`:
+
+| Cohort | File | Subjects | Risk factors |
+|--------|------|----------|--------------|
+| **199** | `prospective_199_mutual_rows_with_pao_9_columns (2).xlsx` | 199 | 7 (`enrollment_age`, `sex`, `fruits_vegetables_consumption`, `residence_type`, `sitting_daily_hours`, `smoking_years`, `work_type_office`) |
+| **226** | `prospective_226_mutual_rows_with_pao_8_columns (2).xlsx` | 226 | 6 (same as above minus `work_type_office`) |
+
+Cohort 199 is a strict subset of cohort 226. The label is `dioptra_group_diagnosis`, mapped as
+`1→Healthy, 2→NAA, 3→AA, 4→CRC`. All 199/226 ids are present in the protein table, and every matched
+row has complete protein data (no rows dropped in the join).
+
+The experiment grid is **{binary, 4-class} × {cohort 199, cohort 226} × {risk-only, matched}** = 8 cells,
+each benchmarking TabPFN / RandomForest / XGBoost / SVM with 5-fold stratified CV. Results below are
+**mean ± std**; the **best value per metric is bolded**.
+
+### Reproduce
+
+```bash
+# from the project root (dioptra-ai-modeling/)
+
+# class-imbalance report + figures for both cohorts
+python TabPFN/class_imbalance.py
+
+# full 8-cell grid, saving every figure
+python TabPFN/run_prospective.py --save_fig
+
+# a single cell (e.g. cohort 199, matched features, binary target)
+python TabPFN/run_prospective.py --cohort 199 --variables matched --classes 2 --save_fig
+```
+
+Figures (grouped bar chart, per-metric subplots, RF feature importance) and `results.csv`/`results.txt`
+are written to `TabPFN/prospective/<cohort>/<variables>/<binary|multiclass>/`. A combined markdown block
+is written to `TabPFN/prospective/results_tables.md`, and the imbalance report to
+`TabPFN/prospective/class_imbalance/`.
+
+### Class imbalance
+
+Produced by `TabPFN/class_imbalance.py` (bar charts saved under
+`TabPFN/prospective/class_imbalance/`):
+
+| Cohort | Healthy | NAA | AA | CRC | Total | 4-class ratio (max/min) | Healthy / Not-Healthy | Binary ratio |
+|--------|---------|-----|----|-----|-------|-------------------------|-----------------------|--------------|
+| **199** | 71 (35.7%) | 59 (29.6%) | 49 (24.6%) | 20 (10.1%) | 199 | 3.55 | 71 / 128 | 1.80 |
+| **226** | 74 (32.7%) | 66 (29.2%) | 58 (25.7%) | 28 (12.4%) | 226 | 2.64 | 74 / 152 | 2.05 |
+
+> **Label integrity note.** Rows are matched on `dioptra_id`, and each prospective label was
+> cross-checked against the protein table's `Group`. One id — **`CP16-00049`** — disagrees
+> (prospective = **NAA**, protein table = **CRC**). The prospective label is kept for these
+> experiments (the cohort under study), and the disagreement is flagged by `class_imbalance.py`.
+
+### Binary Classification (Healthy vs. Not Healthy)
+
+#### Cohort 199 — risk only — 199 subjects, 7 features
+
+| Model | ROC-AUC | Balanced Acc | Accuracy | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| TabPFN | 0.475 ± 0.055 | **0.500 ± 0.000** | **0.643 ± 0.010** | **1.000 ± 0.000** | **0.643 ± 0.010** | **0.783 ± 0.007** |
+| RandomForest | 0.455 ± 0.100 | 0.434 ± 0.052 | 0.522 ± 0.045 | 0.743 ± 0.056 | 0.605 ± 0.025 | 0.666 ± 0.033 |
+| XGBoost | 0.448 ± 0.057 | 0.414 ± 0.074 | 0.472 ± 0.067 | 0.617 ± 0.049 | 0.585 ± 0.050 | 0.600 ± 0.049 |
+| SVM | **0.575 ± 0.087** | **0.500 ± 0.000** | **0.643 ± 0.010** | **1.000 ± 0.000** | **0.643 ± 0.010** | **0.783 ± 0.007** |
+
+#### Cohort 199 — matched (risk + protein) — 199 subjects, 46 features
+
+| Model | ROC-AUC | Balanced Acc | Accuracy | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| TabPFN | 0.603 ± 0.089 | 0.524 ± 0.022 | 0.638 ± 0.024 | 0.921 ± 0.091 | 0.656 ± 0.010 | 0.764 ± 0.031 |
+| RandomForest | 0.608 ± 0.119 | 0.551 ± 0.024 | **0.648 ± 0.029** | 0.890 ± 0.053 | 0.670 ± 0.014 | 0.764 ± 0.026 |
+| XGBoost | 0.571 ± 0.067 | **0.560 ± 0.063** | 0.628 ± 0.061 | 0.796 ± 0.054 | **0.679 ± 0.040** | 0.733 ± 0.046 |
+| SVM | **0.616 ± 0.056** | 0.500 ± 0.000 | 0.643 ± 0.010 | **1.000 ± 0.000** | 0.643 ± 0.010 | **0.783 ± 0.007** |
+
+#### Cohort 226 — risk only — 226 subjects, 6 features
+
+| Model | ROC-AUC | Balanced Acc | Accuracy | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| TabPFN | 0.454 ± 0.068 | **0.500 ± 0.000** | **0.673 ± 0.009** | **1.000 ± 0.000** | **0.673 ± 0.009** | **0.804 ± 0.006** |
+| RandomForest | 0.477 ± 0.052 | 0.485 ± 0.048 | 0.593 ± 0.049 | 0.796 ± 0.079 | 0.665 ± 0.030 | 0.723 ± 0.041 |
+| XGBoost | 0.441 ± 0.067 | 0.469 ± 0.046 | 0.558 ± 0.047 | 0.723 ± 0.077 | 0.655 ± 0.029 | 0.686 ± 0.044 |
+| SVM | **0.518 ± 0.059** | **0.500 ± 0.000** | **0.673 ± 0.009** | **1.000 ± 0.000** | **0.673 ± 0.009** | **0.804 ± 0.006** |
+
+#### Cohort 226 — matched (risk + protein) — 226 subjects, 45 features
+
+| Model | ROC-AUC | Balanced Acc | Accuracy | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| TabPFN | 0.638 ± 0.068 | 0.554 ± 0.050 | 0.690 ± 0.042 | 0.947 ± 0.062 | 0.699 ± 0.023 | 0.804 ± 0.030 |
+| RandomForest | **0.676 ± 0.119** | **0.589 ± 0.051** | **0.699 ± 0.051** | 0.909 ± 0.062 | **0.718 ± 0.023** | 0.802 ± 0.037 |
+| XGBoost | 0.596 ± 0.061 | 0.540 ± 0.063 | 0.624 ± 0.061 | 0.784 ± 0.076 | 0.695 ± 0.031 | 0.736 ± 0.048 |
+| SVM | 0.626 ± 0.069 | 0.500 ± 0.000 | 0.673 ± 0.009 | **1.000 ± 0.000** | 0.673 ± 0.009 | **0.804 ± 0.006** |
+
+### Multiclass Classification (Healthy / NAA / AA / CRC)
+
+#### Cohort 199 — risk only — 199 subjects, 7 features
+
+| Model | ROC-AUC (OvR) | Balanced Acc | Accuracy | Recall (macro) | Precision (macro) | F1 (macro) |
+|---|---|---|---|---|---|---|
+| TabPFN | 0.476 ± 0.052 | 0.251 ± 0.013 | 0.357 ± 0.023 | 0.251 ± 0.013 | 0.139 ± 0.104 | 0.139 ± 0.021 |
+| RandomForest | 0.521 ± 0.099 | 0.224 ± 0.135 | 0.226 ± 0.103 | 0.224 ± 0.135 | 0.207 ± 0.123 | 0.211 ± 0.125 |
+| XGBoost | 0.524 ± 0.104 | **0.288 ± 0.100** | 0.286 ± 0.074 | **0.288 ± 0.100** | **0.267 ± 0.100** | **0.268 ± 0.095** |
+| SVM | **0.571 ± 0.068** | 0.251 ± 0.002 | **0.357 ± 0.010** | 0.251 ± 0.002 | 0.103 ± 0.028 | 0.139 ± 0.016 |
+
+#### Cohort 199 — matched (risk + protein) — 199 subjects, 46 features
+
+| Model | ROC-AUC (OvR) | Balanced Acc | Accuracy | Recall (macro) | Precision (macro) | F1 (macro) |
+|---|---|---|---|---|---|---|
+| TabPFN | **0.679 ± 0.018** | **0.347 ± 0.079** | **0.392 ± 0.047** | **0.347 ± 0.079** | **0.407 ± 0.106** | **0.332 ± 0.095** |
+| RandomForest | 0.662 ± 0.018 | 0.314 ± 0.040 | 0.387 ± 0.040 | 0.314 ± 0.040 | 0.344 ± 0.106 | 0.305 ± 0.054 |
+| XGBoost | 0.596 ± 0.027 | 0.308 ± 0.091 | 0.347 ± 0.064 | 0.308 ± 0.091 | 0.296 ± 0.114 | 0.296 ± 0.099 |
+| SVM | 0.582 ± 0.052 | 0.250 ± 0.000 | 0.357 ± 0.010 | 0.250 ± 0.000 | 0.090 ± 0.003 | 0.132 ± 0.003 |
+
+#### Cohort 226 — risk only — 226 subjects, 6 features
+
+| Model | ROC-AUC (OvR) | Balanced Acc | Accuracy | Recall (macro) | Precision (macro) | F1 (macro) |
+|---|---|---|---|---|---|---|
+| TabPFN | **0.560 ± 0.038** | 0.251 ± 0.001 | 0.327 ± 0.009 | 0.251 ± 0.001 | 0.106 ± 0.050 | 0.129 ± 0.013 |
+| RandomForest | 0.551 ± 0.061 | 0.300 ± 0.052 | **0.328 ± 0.051** | 0.300 ± 0.052 | 0.301 ± 0.051 | 0.297 ± 0.048 |
+| XGBoost | 0.555 ± 0.072 | **0.315 ± 0.081** | 0.323 ± 0.074 | **0.315 ± 0.081** | **0.312 ± 0.092** | **0.311 ± 0.085** |
+| SVM | 0.499 ± 0.037 | 0.218 ± 0.034 | 0.283 ± 0.049 | 0.218 ± 0.034 | 0.091 ± 0.013 | 0.123 ± 0.005 |
+
+#### Cohort 226 — matched (risk + protein) — 226 subjects, 45 features
+
+| Model | ROC-AUC (OvR) | Balanced Acc | Accuracy | Recall (macro) | Precision (macro) | F1 (macro) |
+|---|---|---|---|---|---|---|
+| TabPFN | **0.644 ± 0.051** | **0.318 ± 0.024** | **0.372 ± 0.042** | **0.318 ± 0.024** | **0.343 ± 0.074** | 0.303 ± 0.019 |
+| RandomForest | 0.620 ± 0.040 | 0.314 ± 0.045 | 0.371 ± 0.043 | 0.314 ± 0.045 | 0.337 ± 0.114 | 0.298 ± 0.056 |
+| XGBoost | 0.586 ± 0.044 | 0.318 ± 0.043 | 0.349 ± 0.020 | 0.318 ± 0.043 | 0.308 ± 0.060 | **0.307 ± 0.049** |
+| SVM | 0.547 ± 0.062 | 0.227 ± 0.023 | 0.297 ± 0.034 | 0.227 ± 0.023 | 0.086 ± 0.011 | 0.123 ± 0.007 |
+
+**Takeaways.** Adding the protein biomarkers (**matched**) consistently beats **risk-only** across both
+cohorts and both targets — most strikingly in the 4-class setting, where matched ROC-AUC (OvR) jumps from
+~0.48–0.56 (risk) to ~0.64–0.68. On the matched multiclass task TabPFN is the strongest model; on the
+matched binary task TabPFN, RandomForest and SVM are close, with RandomForest edging ROC-AUC on cohort 226.
+Risk factors alone carry little signal — the trivial "predict Not-Healthy" majority classifier (TabPFN/SVM
+at 0.500 balanced accuracy) is competitive there.
+
+---
+
 ## Dependencies
 
 In addition to the project base dependencies (`pyproject.toml`):
@@ -208,6 +347,7 @@ In addition to the project base dependencies (`pyproject.toml`):
 - `tabpfn` — core TabPFN classifier
 - `tabpfn_extensions` — AutoTabPFN (post-hoc ensembling interface)
 - `xgboost`
+- `openpyxl` — required to read the prospective-cohort `.xlsx` files in `Data/raw/`
 
 ---
 

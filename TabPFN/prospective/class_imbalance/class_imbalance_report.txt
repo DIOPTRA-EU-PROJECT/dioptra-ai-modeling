@@ -1,0 +1,47 @@
+======================================================================
+COHORT 199  (199 subjects, file: prospective_199_mutual_rows_with_pao_9_columns (2).xlsx)
+======================================================================
+
+4-class distribution (Healthy / NAA / AA / CRC):
+    Healthy    71  ( 35.7%)
+    NAA        59  ( 29.6%)
+    AA         49  ( 24.6%)
+    CRC        20  ( 10.1%)
+    total     199
+    imbalance ratio (max/min class) = 3.55
+
+Binary distribution (Healthy vs Not Healthy):
+    Healthy        71  ( 35.7%)
+    Not Healthy   128  ( 64.3%)
+    imbalance ratio (max/min class) = 1.80
+
+Feature sets:
+    risk    : 199 rows x 7 features
+    matched : 199 rows x 46 features (risk + protein biomarkers, joined by id)
+
+[!] Label check vs protein table: 1 disagreement(s) (prospective label kept):
+    CP16-00049: prospective=NAA protein_table=CRC
+
+======================================================================
+COHORT 226  (226 subjects, file: prospective_226_mutual_rows_with_pao_8_columns (2).xlsx)
+======================================================================
+
+4-class distribution (Healthy / NAA / AA / CRC):
+    Healthy    74  ( 32.7%)
+    NAA        66  ( 29.2%)
+    AA         58  ( 25.7%)
+    CRC        28  ( 12.4%)
+    total     226
+    imbalance ratio (max/min class) = 2.64
+
+Binary distribution (Healthy vs Not Healthy):
+    Healthy        74  ( 32.7%)
+    Not Healthy   152  ( 67.3%)
+    imbalance ratio (max/min class) = 2.05
+
+Feature sets:
+    risk    : 226 rows x 6 features
+    matched : 226 rows x 45 features (risk + protein biomarkers, joined by id)
+
+[!] Label check vs protein table: 1 disagreement(s) (prospective label kept):
+    CP16-00049: prospective=NAA protein_table=CRC

@@ -1,0 +1,13 @@
+cohort,target,class,count
+199,4-class,Healthy,71
+199,4-class,NAA,59
+199,4-class,AA,49
+199,4-class,CRC,20
+199,binary,Healthy,71
+199,binary,Not Healthy,128
+226,4-class,Healthy,74
+226,4-class,NAA,66
+226,4-class,AA,58
+226,4-class,CRC,28
+226,binary,Healthy,74
+226,binary,Not Healthy,152
