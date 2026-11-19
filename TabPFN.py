@@ -14,6 +14,8 @@ from sklearn.metrics import (
 )
 
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 from sklearn.inspection import DecisionBoundaryDisplay
@@ -269,6 +271,7 @@ if __name__ == "__main__":
     parser.add_argument("--variables", type=str, default="all", help="all, risk, protein")
     parser.add_argument("--highlight_feature", type=str, default=None, help="Feature to highlight in the RF importance plot (optional).")
     parser.add_argument("--compare_data_use", action="store_true", help="Run the training-size vs performance curve.")
+    parser.add_argument("--balance", action="store_true", help="Class balancing (balanced class weights; TabPFN balance_probabilities).")
     args = parser.parse_args()
 
     DATA_PATH = args.data_path
@@ -322,7 +325,7 @@ if __name__ == "__main__":
 
     else:
         print("Using only protein variables...")  
-        df = pd.read_csv("Data/processed/data_protein.csv", index_col=0)
+        df = pd.read_csv(DATA_PATH, index_col=0)
         df = df.reset_index(drop=True)  
 
         print(f"Full dataset loaded: {df.shape[0]} rows, {df.shape[1]} columns")
@@ -348,13 +351,28 @@ if __name__ == "__main__":
 
     print("Loading finished with data shape:", X.shape)
 
-    models = [
-        ('TabPFN', TabPFNClassifier(random_state=42)),
-        #('AutoTabPFN', AutoTabPFNClassifier(max_time=30, device="cpu")), # takes 30 seconds to run so excluded previously
-        ('RandomForest', RandomForestClassifier(random_state=42)),
-        ('XGBoost', XGBClassifier(random_state=42)),
-        ('SVM', SVC(probability=True, random_state=42)),
-    ]
+    if args.balance:
+        # Class balancing: reweight the loss (RF/SVM/XGB) or rebalance predicted probabilities (TabPFN)
+        print("Using class balancing...")
+        xgb_kwargs = {}
+        if args.classes == 2:
+            counts = np.bincount(y)
+            xgb_kwargs['scale_pos_weight'] = counts[0] / counts[1]
+            print(f"XGBoost scale_pos_weight = {xgb_kwargs['scale_pos_weight']:.3f} (class counts {counts.tolist()})")
+        models = [
+            ('TabPFN', TabPFNClassifier(random_state=42, balance_probabilities=True)),
+            ('RandomForest', RandomForestClassifier(random_state=42, class_weight='balanced')),
+            ('XGBoost', XGBClassifier(random_state=42, **xgb_kwargs)),
+            ('SVM', SVC(probability=True, random_state=42, class_weight='balanced')),
+        ]
+    else:
+        models = [
+            ('TabPFN', TabPFNClassifier(random_state=42)),
+            #('AutoTabPFN', AutoTabPFNClassifier(max_time=30, device="cpu")), # takes 30 seconds to run so excluded previously
+            ('RandomForest', RandomForestClassifier(random_state=42)),
+            ('XGBoost', XGBClassifier(random_state=42)),
+            ('SVM', SVC(probability=True, random_state=42)),
+        ]
 
     if args.classes == 2:
         roc_auc_key = 'roc_auc'
@@ -387,7 +405,7 @@ if __name__ == "__main__":
         results = run_cv(models, X, y, cv=cv)
         print(results.to_string(index=False))
         with open(os.path.join(output_path, "results.txt"), "w") as f:
-            f.write(f"Classes: {'binary' if args.classes == 2 else 'multiclass'}  |  Variables: {args.variables}  |  CV: {cv}-fold\n")
+            f.write(f"Classes: {'binary' if args.classes == 2 else 'multiclass'}  |  Variables: {args.variables}  |  CV: {cv}-fold  |  Balanced: {args.balance}\n")
             f.write("=" * 80 + "\n")
             f.write(results.to_string(index=False))
             f.write("\n")

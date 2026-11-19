@@ -6,7 +6,9 @@ import pandas as pd
 # Load the main protein dataset
 # -----------------------------
 # Read CSV file; first column is used as the index
-df = pd.read_csv("Data/raw/Protein dataset 1.csv", index_col=0)
+#df = pd.read_csv("Data/raw/Protein dataset 1.csv", index_col=0)
+df = pd.read_csv("Data/protein_files_new/Protein_data_260612.csv")
+
 
 # Preview the first few rows (useful for sanity checks in notebooks)
 df.head()

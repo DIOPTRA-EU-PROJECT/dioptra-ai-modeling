@@ -1,0 +1,12 @@
+Using only protein variables...
+Full dataset loaded: 1656 rows, 17 columns
+Using binary classes (Healthy vs Not Healthy)...
+Loading finished with data shape: (1656, 15)
+Using class balancing...
+XGBoost scale_pos_weight = 0.378 (class counts [454, 1202])
+       Model  roc_auc  roc_auc_std  balanced_accuracy  balanced_accuracy_std  accuracy  accuracy_std   recall  recall_std  precision  precision_std       f1   f1_std
+      TabPFN 0.651238     0.033564           0.596949               0.026885  0.612914      0.024020 0.632261    0.039753   0.793194       0.020176 0.702770 0.024814
+RandomForest 0.629443     0.045596           0.510342               0.017607  0.711961      0.013893 0.956753    0.011602   0.730181       0.007700 0.828230 0.008326
+     XGBoost 0.615285     0.044907           0.571548               0.030078  0.680550      0.024192 0.812815    0.021527   0.762714       0.015187 0.786897 0.016742
+         SVM 0.618070     0.037937           0.594101               0.032570  0.570052      0.022571 0.540778    0.026708   0.803761       0.030085 0.645890 0.020451
+[W1119 11:12:03.373494746 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())

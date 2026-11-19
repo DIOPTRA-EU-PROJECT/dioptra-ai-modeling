@@ -1,0 +1,8 @@
+Data/
+documents/
+utils/__pycache__/
+
+tabpfn-extensions/
+
+requirements.txt
+*.ipynb

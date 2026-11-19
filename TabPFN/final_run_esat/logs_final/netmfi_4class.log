@@ -1,0 +1,9 @@
+Using only protein variables...
+Full dataset loaded: 1656 rows, 17 columns
+Loading finished with data shape: (1656, 15)
+       Model  roc_auc_ovr  roc_auc_ovr_std  balanced_accuracy  balanced_accuracy_std  accuracy  accuracy_std  recall_macro  recall_macro_std  precision_macro  precision_macro_std  f1_macro  f1_macro_std
+      TabPFN     0.633737         0.017594           0.364602               0.024862  0.376814      0.025618      0.364602          0.024862         0.282559             0.018284  0.312774      0.020205
+RandomForest     0.618349         0.025173           0.363741               0.024472  0.368376      0.024426      0.363741          0.024472         0.363949             0.027780  0.358316      0.026146
+     XGBoost     0.599687         0.020700           0.341844               0.031679  0.344207      0.031842      0.341844          0.031679         0.340256             0.030553  0.339657      0.031254
+         SVM     0.606996         0.013937           0.350620               0.019276  0.365328      0.020290      0.350620          0.019276         0.295701             0.017239  0.309120      0.018350
+[W1119 10:38:49.320702563 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())
