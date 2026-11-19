@@ -4,6 +4,137 @@ TabPFN-based classification pipeline for colorectal cancer stage prediction, com
 
 ---
 
+## Final Protein Datasets — Concentrations vs NetMFI (November 2026)
+
+The final DIOPTRA protein release was benchmarked on its **15 named protein biomarkers only**. The same
+subjects and proteins are provided in two measurement scales. Both were preprocessed by
+`1b_Create_dataset_final.py`, which renames columns and z-scores each protein, into `Data/processed/`:
+
+| Dataset | Source file (`Data/protein_files_final/`) | Processed file | Subjects | Proteins |
+|---------|-------------------------------------------|----------------|----------|----------|
+| **Concentrations** | `Protein Dataset DIOPTRA - Concentrations.csv` | `data_protein_concentrations.csv` | 1,656 | 15 |
+| **NetMFI** | `Protein Dataset DIOPTRA - NetMFI.csv` | `data_protein_netmfi.csv` | 1,656 | 15 |
+
+Proteins: IL8, GDF15, IL1B, BAX, EPO, CYFRA21_1, CEA, FGL1, GH1, FATP4, S100A9, INSL5, RAPGEF2, MMP1, AGR2.
+
+The experiment grid is **{binary, 4-class} × {Concentrations, NetMFI}** = 4 cells. The 2 binary cells were
+also rerun **with class balancing** (`--balance`), giving 6 runs in total. Each run benchmarks TabPFN /
+RandomForest / XGBoost / SVM with 5-fold stratified CV. Results below are **mean ± std**; the **best
+value per metric is bolded**. For comparison with the original dataset (39 proteins, 314 subjects), see the
+*Protein only* tables in [6. Results](#6-results).
+
+**Class balancing (`--balance`):** TabPFN `balance_probabilities=True`; RandomForest and SVM
+`class_weight="balanced"`; XGBoost `scale_pos_weight` = n(Healthy) / n(Not Healthy) (binary only).
+Without the flag, models are configured exactly as in the other experiments.
+
+### Reproduce
+
+```bash
+# from the project root (dioptra-ai-modeling/)
+
+# 4-class and binary, per dataset
+python TabPFN.py --variables protein --data_path Data/processed/data_protein_concentrations.csv --classes 4 --save_fig --output_path TabPFN/final_concentrations
+python TabPFN.py --variables protein --data_path Data/processed/data_protein_concentrations.csv --classes 2 --save_fig --output_path TabPFN/final_concentrations
+python TabPFN.py --variables protein --data_path Data/processed/data_protein_netmfi.csv --classes 4 --save_fig --output_path TabPFN/final_netmfi
+python TabPFN.py --variables protein --data_path Data/processed/data_protein_netmfi.csv --classes 2 --save_fig --output_path TabPFN/final_netmfi
+
+# binary with class balancing
+python TabPFN.py --variables protein --data_path Data/processed/data_protein_concentrations.csv --classes 2 --balance --save_fig --output_path TabPFN/final_concentrations_balanced
+python TabPFN.py --variables protein --data_path Data/processed/data_protein_netmfi.csv --classes 2 --balance --save_fig --output_path TabPFN/final_netmfi_balanced
+
+# cross-dataset comparison table (original vs Concentrations vs NetMFI)
+python TabPFN/compare_results.py
+```
+
+Figures and `results.txt` are written to `TabPFN/final_<dataset>[_balanced]/<binary|multiclass>/protein/`.
+The cross-dataset table is written to `TabPFN/comparison_tables.md`. These runs were executed on the ESAT GPU
+cluster. Launch scripts and logs are in `TabPFN/final_run_esat/`.
+
+### Class imbalance
+
+| Dataset | Healthy | NAA | AA | CRC | Total | 4-class ratio (max/min) | Healthy / Not-Healthy | Binary ratio |
+|---------|---------|-----|----|-----|-------|-------------------------|-----------------------|--------------|
+| **Concentrations / NetMFI** | 454 (27.4%) | 375 (22.6%) | 436 (26.3%) | 391 (23.6%) | 1,656 | 1.21 | 454 / 1,202 | 2.65 |
+
+The 4-class split is nearly balanced, but the binary split is not. Without balancing, the binary models mostly
+predict the majority class "Not Healthy".
+
+### Binary Classification (Healthy vs. Not Healthy)
+
+#### Concentrations — 1,656 subjects, 15 features
+
+| Model | ROC-AUC | Balanced Acc | Accuracy | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| TabPFN | **0.639 ± 0.029** | 0.501 ± 0.003 | 0.724 ± 0.006 | 0.994 ± 0.010 | 0.726 ± 0.001 | 0.839 ± 0.004 |
+| RandomForest | 0.613 ± 0.026 | 0.526 ± 0.013 | 0.717 ± 0.008 | 0.948 ± 0.004 | 0.737 ± 0.006 | 0.829 ± 0.005 |
+| XGBoost | 0.597 ± 0.022 | **0.537 ± 0.006** | 0.685 ± 0.007 | 0.864 ± 0.017 | **0.743 ± 0.002** | 0.799 ± 0.007 |
+| SVM | 0.453 ± 0.042 | 0.500 ± 0.001 | **0.725 ± 0.002** | **0.999 ± 0.002** | 0.726 ± 0.001 | **0.841 ± 0.001** |
+
+#### Concentrations, class-balanced — 1,656 subjects, 15 features
+
+| Model | ROC-AUC | Balanced Acc | Accuracy | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| TabPFN | **0.639 ± 0.029** | **0.603 ± 0.030** | 0.614 ± 0.025 | 0.628 ± 0.036 | **0.798 ± 0.022** | 0.702 ± 0.023 |
+| RandomForest | 0.609 ± 0.019 | 0.528 ± 0.013 | **0.725 ± 0.012** | **0.965 ± 0.011** | 0.737 ± 0.006 | **0.836 ± 0.007** |
+| XGBoost | 0.592 ± 0.020 | 0.541 ± 0.021 | 0.656 ± 0.018 | 0.795 ± 0.015 | 0.747 ± 0.011 | 0.770 ± 0.012 |
+| SVM | 0.601 ± 0.027 | 0.572 ± 0.030 | 0.530 ± 0.021 | 0.478 ± 0.014 | 0.792 ± 0.028 | 0.596 ± 0.017 |
+
+#### NetMFI — 1,656 subjects, 15 features
+
+| Model | ROC-AUC | Balanced Acc | Accuracy | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| TabPFN | **0.651 ± 0.034** | 0.527 ± 0.006 | 0.723 ± 0.013 | 0.961 ± 0.024 | 0.737 ± 0.003 | 0.834 ± 0.010 |
+| RandomForest | 0.623 ± 0.031 | 0.527 ± 0.017 | 0.714 ± 0.015 | 0.941 ± 0.021 | 0.737 ± 0.007 | 0.827 ± 0.010 |
+| XGBoost | 0.619 ± 0.044 | **0.553 ± 0.018** | 0.693 ± 0.015 | 0.862 ± 0.019 | **0.751 ± 0.008** | 0.803 ± 0.011 |
+| SVM | 0.500 ± 0.095 | 0.499 ± 0.001 | **0.725 ± 0.002** | **0.998 ± 0.002** | 0.726 ± 0.001 | **0.840 ± 0.002** |
+
+#### NetMFI, class-balanced — 1,656 subjects, 15 features
+
+| Model | ROC-AUC | Balanced Acc | Accuracy | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| TabPFN | **0.651 ± 0.034** | **0.597 ± 0.027** | 0.613 ± 0.024 | 0.632 ± 0.040 | 0.793 ± 0.020 | 0.703 ± 0.025 |
+| RandomForest | 0.629 ± 0.046 | 0.510 ± 0.018 | **0.712 ± 0.014** | **0.957 ± 0.012** | 0.730 ± 0.008 | **0.828 ± 0.008** |
+| XGBoost | 0.615 ± 0.045 | 0.572 ± 0.030 | 0.681 ± 0.024 | 0.813 ± 0.022 | 0.763 ± 0.015 | 0.787 ± 0.017 |
+| SVM | 0.618 ± 0.038 | 0.594 ± 0.033 | 0.570 ± 0.023 | 0.541 ± 0.027 | **0.804 ± 0.030** | 0.646 ± 0.020 |
+
+### Multiclass Classification (Healthy / NAA / AA / CRC)
+
+#### Concentrations — 1,656 subjects, 15 features
+
+| Model | ROC-AUC (OvR) | Balanced Acc | Accuracy | Recall (macro) | Precision (macro) | F1 (macro) |
+|---|---|---|---|---|---|---|
+| TabPFN | **0.617 ± 0.019** | 0.347 ± 0.019 | **0.358 ± 0.020** | 0.347 ± 0.019 | 0.261 ± 0.011 | 0.291 ± 0.012 |
+| RandomForest | 0.607 ± 0.015 | **0.351 ± 0.016** | 0.353 ± 0.015 | **0.351 ± 0.016** | **0.350 ± 0.012** | **0.346 ± 0.015** |
+| XGBoost | 0.591 ± 0.020 | 0.321 ± 0.028 | 0.322 ± 0.027 | 0.321 ± 0.028 | 0.321 ± 0.025 | 0.319 ± 0.026 |
+| SVM | 0.590 ± 0.012 | 0.318 ± 0.023 | 0.335 ± 0.023 | 0.318 ± 0.023 | 0.264 ± 0.017 | 0.270 ± 0.022 |
+
+#### NetMFI — 1,656 subjects, 15 features
+
+| Model | ROC-AUC (OvR) | Balanced Acc | Accuracy | Recall (macro) | Precision (macro) | F1 (macro) |
+|---|---|---|---|---|---|---|
+| TabPFN | **0.634 ± 0.018** | **0.365 ± 0.025** | **0.377 ± 0.026** | **0.365 ± 0.025** | 0.283 ± 0.018 | 0.313 ± 0.020 |
+| RandomForest | 0.618 ± 0.025 | 0.364 ± 0.024 | 0.368 ± 0.024 | 0.364 ± 0.024 | **0.364 ± 0.028** | **0.358 ± 0.026** |
+| XGBoost | 0.600 ± 0.021 | 0.342 ± 0.032 | 0.344 ± 0.032 | 0.342 ± 0.032 | 0.340 ± 0.031 | 0.340 ± 0.031 |
+| SVM | 0.607 ± 0.014 | 0.351 ± 0.019 | 0.365 ± 0.020 | 0.351 ± 0.019 | 0.296 ± 0.017 | 0.309 ± 0.018 |
+
+**Takeaways.**
+- **NetMFI vs Concentrations:** NetMFI is consistently, but only slightly, better than Concentrations, by
+  about 0.01–0.02 ROC-AUC for every model and both targets. Since subjects and proteins are identical, this
+  is purely a measurement-scale effect.
+- **Against the original dataset:** both final datasets score below the original 39-protein / 314-subject
+  data (see [6. Results](#6-results)). In the 4-class task they lose about 0.04–0.05 ROC-AUC (best 0.634 vs
+  0.669). The larger cohort makes the estimates much more stable, though: std is about ±0.02–0.03 vs up to ±0.15.
+- **Best model:** TabPFN has the best ROC-AUC on every cell, with RandomForest a close second.
+- **Binary task without balancing:** models collapse toward "Not Healthy" (TabPFN recall 0.96–0.99, balanced
+  accuracy 0.50–0.53), and SVM is degenerate.
+- **Binary task with balancing:** TabPFN's balanced accuracy rises to about 0.60, and SVM becomes competitive
+  (ROC-AUC 0.60–0.62). TabPFN's ROC-AUC is unchanged, because rescaling its probabilities does not change how
+  subjects are ranked. RandomForest barely responds to class weights.
+- **Overall:** the signal from these 15 proteins alone is weak. ROC-AUC peaks at about 0.65 for binary and
+  0.63 for 4-class.
+
+---
+
 ## Overview
 
 Benchmarks four classifiers using stratified k-fold cross-validation on three feature configurations:
